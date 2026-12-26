@@ -1,5 +1,22 @@
 const BASE_PATH = window.location.pathname.startsWith('/openvpn') ? '/openvpn' : '';
 
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+}
+
+function authHeaders(extra = {}) {
+    return Object.assign({ 'X-CSRF-Token': getCsrfToken() }, extra);
+}
+
+function escapeHtml(val) {
+    return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 let allClients = [];
 let clientToRevoke = null;
 let selectedPlatform = 'windows';
@@ -116,28 +133,27 @@ function renderAuditLogs(logs) {
     tbody.innerHTML = '';
 
     if (logs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:16px; color:#888;">Журнал пуст</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="table-empty-msg">Журнал пуст</td></tr>`;
         return;
     }
 
     logs.forEach(log => {
-        let actionBadge = `<span class="log-action">${log.action}</span>`;
-        if (log.action.includes('FAIL')) {
-            actionBadge = `<span class="log-action fail" style="background-color:rgba(239, 68, 68, 0.2); color:#ef4444; border:1px solid rgba(239, 68, 68, 0.3); padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600;">${log.action}</span>`;
-        } else if (log.action.includes('CREATE') || log.action.includes('REBUILD')) {
-            actionBadge = `<span class="log-action success" style="background-color:rgba(16, 185, 129, 0.15); color:#10b981; border:1px solid rgba(16, 185, 129, 0.3); padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600;">${log.action}</span>`;
-        } else if (log.action.includes('REVOKE')) {
-            actionBadge = `<span class="log-action revoke" style="background-color:rgba(245, 158, 11, 0.2); color:#f59e0b; border:1px solid rgba(245, 158, 11, 0.3); padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600;">${log.action}</span>`;
-        } else {
-            actionBadge = `<span class="log-action info" style="background-color:rgba(148, 163, 184, 0.15); color:#94a3b8; border:1px solid var(--border-color); padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600;">${log.action}</span>`;
+        const actionStr = String(log.action || '');
+        let actionCls = 'log-action info';
+        if (actionStr.includes('FAIL')) {
+            actionCls = 'log-action fail';
+        } else if (actionStr.includes('CREATE') || actionStr.includes('REBUILD')) {
+            actionCls = 'log-action success';
+        } else if (actionStr.includes('REVOKE')) {
+            actionCls = 'log-action revoke';
         }
 
         const row = document.createElement('tr');
         row.innerHTML = `
-            <td style="color:var(--text-muted); white-space:nowrap; padding:10px 16px; font-size:12px;">${log.timestamp}</td>
-            <td style="font-weight:600; padding:10px 16px;">${log.username}</td>
-            <td style="padding:10px 16px;">${actionBadge}</td>
-            <td style="color:var(--text-main); padding:10px 16px; font-size:13px;">${log.details || ''}</td>
+            <td class="cell-primary cell-date" data-label="Время">${escapeHtml(log.timestamp)}</td>
+            <td class="cell-mono-strong" data-label="Оператор">${escapeHtml(log.username)}</td>
+            <td data-label="Действие"><span class="${actionCls}">${escapeHtml(actionStr)}</span></td>
+            <td class="cell-details" data-label="Детали">${escapeHtml(log.details || '')}</td>
         `;
         tbody.appendChild(row);
     });
@@ -154,14 +170,14 @@ async function checkServiceStatus() {
         const data = await response.json();
         if (data.status === 'active') {
             indicator.className = 'service-status-badge status-active';
-            indicator.innerText = 'VPN: RUNNING';
+            indicator.innerText = 'OpenVPN активен';
         } else {
             indicator.className = 'service-status-badge status-failed';
-            indicator.innerText = 'VPN: STOPPED';
+            indicator.innerText = 'OpenVPN остановлен';
         }
     } catch {
         indicator.className = 'service-status-badge status-failed';
-        indicator.innerText = 'VPN: ERROR';
+        indicator.innerText = 'Ошибка службы';
     }
 }
 
@@ -173,10 +189,10 @@ async function restartService() {
     const indicator = document.getElementById('serviceIndicator');
     btn.classList.add('spinning');
     indicator.className = 'service-status-badge status-loading';
-    indicator.innerText = 'VPN: RESTARTING...';
+    indicator.innerText = 'Перезапуск...';
 
     try {
-        const response = await fetch(`${BASE_PATH}/api/service/restart`, { method: 'POST' });
+        const response = await fetch(`${BASE_PATH}/api/service/restart`, { method: 'POST', headers: authHeaders() });
         if (!checkAuthResponse(response)) return;
         
         if (response.ok) {
@@ -229,13 +245,11 @@ function updateKpiMetrics() {
 
 // Форматирование времени активности
 function formatLastSeen(val) {
-    if (!val) return `<span style="color:var(--text-muted); font-style:italic; font-size:12px;">Не подключался</span>`;
+    if (!val) return `<span class="muted-italic">Не подключался</span>`;
     if (val === 'online') {
-        return `<span class="status-badge active" style="background-color: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
-            <span style="width: 6px; height: 6px; border-radius: 50%; background-color: #10b981; display: inline-block;"></span> Онлайн
-        </span>`;
+        return `<span class="status-badge active">Онлайн</span>`;
     }
-    return `<span style="font-size:12px; color:var(--text-muted);">${val}</span>`;
+    return `<span class="cell-date">${escapeHtml(val)}</span>`;
 }
 
 // Отрисовка таблицы клиентов с учетом пагинации
@@ -279,7 +293,7 @@ function renderClients(clients) {
     if (nextBtn) nextBtn.disabled = (currentPage >= totalPages);
 
     if (displayList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px; color:var(--text-muted);">Клиенты не найдены</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="table-empty-msg">Клиенты не найдены</td></tr>`;
         return;
     }
 
@@ -288,54 +302,77 @@ function renderClients(clients) {
         if (client.status === 'Active') {
             statusBadge = client.online 
                 ? formatLastSeen('online')
-                : `<span class="status-badge" style="background: rgba(148, 163, 184, 0.15); color: var(--text-muted); border: 1px solid var(--border-color);">Офлайн</span>`;
+                : `<span class="status-badge offline">Офлайн</span>`;
         } else {
             statusBadge = `<span class="status-badge revoked">Отозван</span>`;
         }
 
-        const safeName = client.name.replace(/['"]/g, '');
+        const clientName = String(client.name || '');
         const isActive = client.status === 'Active';
         const isWin = client.platform === 'windows';
+        const isLockedForOperator = Boolean(client.protected) && window.USER_ROLE !== 'admin';
 
         const platformBadge = isWin
-            ? `<span style="display:inline-flex; align-items:center; gap:4px; font-size:12px; background:rgba(59, 130, 246, 0.12); color:#60a5fa; border:1px solid rgba(59, 130, 246, 0.25); padding:2px 8px; border-radius:4px;">🪟 Windows</span>`
-            : `<span style="display:inline-flex; align-items:center; gap:4px; font-size:12px; background:rgba(16, 185, 129, 0.12); color:#34d399; border:1px solid rgba(16, 185, 129, 0.25); padding:2px 8px; border-radius:4px;">🐧 Linux</span>`;
+            ? `<span class="platform-tag win">Windows</span>`
+            : `<span class="platform-tag linux">Linux / macOS</span>`;
 
         const ipBadge = client.ip && client.ip !== 'Dynamic'
-            ? `<span style="font-family:'JetBrains Mono',monospace; font-weight:600; color:var(--accent);">${client.ip}</span>`
-            : `<span style="color:var(--text-muted); font-style:italic;">Динамический</span>`;
-
-        const actionButtons = isActive 
-            ? `<div class="actions-group">
-                <a href="${BASE_PATH}/api/clients/download/${encodeURIComponent(safeName)}" class="btn-action-download" title="Скачать готовый .ovpn файл">Скачать</a>
-                <button onclick="openRevokeModal('${safeName}')" class="btn-action-revoke" title="Отозвать сертификат">Отозвать</button>
-               </div>`
-            : `<div class="text-muted-italic">Отозван</div>`;
+            ? `<span class="cell-ip">${escapeHtml(client.ip)}</span>`
+            : `<span class="muted-italic">Динамический</span>`;
 
         const row = document.createElement('tr');
-        row.className = 'client-row-interactive';
-        row.style.cursor = 'pointer';
-        row.title = 'Нажмите, чтобы открыть подробную карточку конфигурации';
+        row.className = client.online ? 'client-row-interactive client-row-online' : 'client-row-interactive';
+        row.title = isLockedForOperator
+            ? 'Защищенный инфраструктурный узел (изменение доступно только администратору)'
+            : 'Нажмите, чтобы открыть подробную карточку конфигурации';
         row.onclick = (e) => {
-            if (e.target.closest('a, button')) return;
-            openDetailModal(safeName);
+            if (e.target.closest('a, button') || isLockedForOperator) return;
+            openDetailModal(clientName);
         };
 
-        if (client.online) {
-            row.style.backgroundColor = 'rgba(16, 185, 129, 0.06)';
+        row.innerHTML = `
+            <td class="cell-primary cell-mono-strong" data-label="Клиент">${escapeHtml(clientName)}</td>
+            <td data-label="Платформа">${platformBadge}</td>
+            <td data-label="IP-адрес">${ipBadge}</td>
+            <td class="cell-muted" data-label="Выпустил">${escapeHtml(client.created_by || 'system')}</td>
+            <td class="cell-date" data-label="Создан">${escapeHtml(client.created_at || 'Нет данных')}</td>
+            <td data-label="Статус">${statusBadge}</td>
+            <td class="cell-actions text-right" data-label="Действия"></td>
+        `;
+
+        const tdActions = row.querySelector('.cell-actions');
+        if (isActive && !isLockedForOperator) {
+            const grp = document.createElement('div');
+            grp.className = 'actions-group';
+
+            const dlLink = document.createElement('a');
+            dlLink.href = `${BASE_PATH}/api/clients/download/${encodeURIComponent(clientName)}`;
+            dlLink.className = 'btn-action-download';
+            dlLink.title = 'Скачать готовый .ovpn файл';
+            dlLink.textContent = 'Скачать';
+            grp.appendChild(dlLink);
+
+            const revBtn = document.createElement('button');
+            revBtn.type = 'button';
+            revBtn.className = 'btn-action-revoke';
+            revBtn.title = 'Отозвать сертификат';
+            revBtn.textContent = 'Отозвать';
+            revBtn.addEventListener('click', () => openRevokeModal(clientName));
+            grp.appendChild(revBtn);
+
+            tdActions.appendChild(grp);
+        } else if (isLockedForOperator) {
+            const lockedSpan = document.createElement('span');
+            lockedSpan.className = 'muted-italic';
+            lockedSpan.textContent = 'Защищенный узел';
+            tdActions.appendChild(lockedSpan);
+        } else {
+            const revSpan = document.createElement('span');
+            revSpan.className = 'muted-italic';
+            revSpan.textContent = 'Отозван';
+            tdActions.appendChild(revSpan);
         }
 
-        row.innerHTML = `
-            <td style="font-family:'JetBrains Mono',monospace; font-weight:600; padding:12px 20px;">
-                <span style="color:var(--text-main); font-weight: 700;">${safeName}</span>
-            </td>
-            <td style="padding:12px 20px;">${platformBadge}</td>
-            <td style="padding:12px 20px;">${ipBadge}</td>
-            <td style="padding:12px 20px; font-size:13px; color:var(--text-muted);">${client.created_by || 'system'}</td>
-            <td style="padding:12px 20px; font-size:12px; color:var(--text-muted); white-space:nowrap;">${client.created_at || '—'}</td>
-            <td style="padding:12px 20px;">${statusBadge}</td>
-            <td class="text-right" style="padding:12px 20px;">${actionButtons}</td>
-        `;
         tbody.appendChild(row);
     });
 }
@@ -389,7 +426,6 @@ function openDetailModal(name) {
     const devDefault = window.DEV_NODE_NAME || 'VPN-ADAPTER';
 
     document.getElementById('detailClientName').innerText = client.name;
-    document.getElementById('detailPlatformIcon').innerText = client.platform === 'windows' ? '🪟' : '🐧';
     
     // Заполняем поля редактирования
     const platformSelect = document.getElementById('detailPlatformSelect');
@@ -408,7 +444,7 @@ function openDetailModal(name) {
     }
 
     document.getElementById('detailCreatedBy').innerText = client.created_by || 'system';
-    document.getElementById('detailCreatedAt').innerText = client.created_at || '—';
+    document.getElementById('detailCreatedAt').innerText = client.created_at || 'Нет данных';
     document.getElementById('detailLastSeen').innerHTML = formatLastSeen(client.last_seen);
     
     const badgeContainer = document.getElementById('detailStatusBadge');
@@ -464,16 +500,20 @@ async function saveAndRebuildClient() {
     msgEl.style.color = 'var(--text-muted)';
     msgEl.innerText = 'Обновление параметров и пересборка .ovpn...';
 
+    const payload = {
+        name: name,
+        platform: platform,
+        dev_node: devNode
+    };
+    if (window.USER_ROLE === 'admin') {
+        payload.ip = ip;
+    }
+
     try {
         const response = await fetch(`${BASE_PATH}/api/clients/update`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: name,
-                platform: platform,
-                dev_node: devNode,
-                ip: ip
-            })
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(payload)
         });
 
         if (!checkAuthResponse(response)) return;
@@ -485,7 +525,6 @@ async function saveAndRebuildClient() {
             currentDetailClient.platform = res.platform;
             currentDetailClient.dev_node = res.dev_node;
             currentDetailClient.ip = res.ip;
-            document.getElementById('detailPlatformIcon').innerText = res.platform === 'windows' ? '🪟' : '🐧';
             loadClients();
             loadAuditLogs();
         } else {
@@ -510,7 +549,7 @@ async function rebuildAllClients() {
     try {
         const response = await fetch(`${BASE_PATH}/api/clients/rebuild-all`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
+            headers: authHeaders({ 'Content-Type': 'application/json' })
         });
 
         if (!checkAuthResponse(response)) return;
@@ -560,11 +599,11 @@ async function createClient() {
     try {
         const response = await fetch(`${BASE_PATH}/api/clients`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
             body: JSON.stringify({ 
                 name: name,
                 platform: selectedPlatform,
-                ip: customIp
+                ip: window.USER_ROLE === 'admin' ? customIp : ''
             })
         });
         
@@ -614,7 +653,7 @@ document.getElementById('modalConfirmBtn').onclick = async function() {
     try {
         const response = await fetch(`${BASE_PATH}/api/clients/revoke`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
             body: JSON.stringify({ name: nameToSend })
         });
         
@@ -636,7 +675,7 @@ document.getElementById('modalConfirmBtn').onclick = async function() {
 // Выход из системы
 async function handleLogout() {
     try {
-        const response = await fetch(`${BASE_PATH}/logout`, { method: 'POST' });
+        const response = await fetch(`${BASE_PATH}/logout`, { method: 'POST', headers: authHeaders() });
         if (response.ok) {
             window.location.href = `${BASE_PATH}/login`;
         }
@@ -803,7 +842,7 @@ function toggleDevNodeInput(enabled) {
     } else {
         inputWrapper.classList.add('input-disabled');
         if (explanation) {
-            explanation.innerHTML = '<span style="color:var(--warning); font-weight:600;">⚠️ Директива dev-node исключена</span>: конфигурации клиентов будут использовать системный выбор адаптера.';
+            explanation.innerHTML = '<strong style="color:var(--warning);">Директива dev-node исключена:</strong> конфигурации клиентов будут использовать системный выбор адаптера.';
         }
     }
 }
@@ -815,17 +854,23 @@ function renderPushRoutes() {
     container.innerHTML = '';
 
     if (pushRoutesList.length === 0) {
-        container.innerHTML = `<span style="font-size:12px; color:var(--text-muted); font-style:italic;">Маршруты в корпоративные подсети не добавлены</span>`;
+        container.innerHTML = `<span class="muted-italic">Маршруты в корпоративные подсети не добавлены</span>`;
         return;
     }
 
     pushRoutesList.forEach((route, idx) => {
         const item = document.createElement('div');
         item.className = 'tag-item';
-        item.innerHTML = `
-            <span>${route}</span>
-            <button type="button" class="tag-remove-btn" onclick="removePushRoute(${idx})" title="Удалить маршрут">✕</button>
-        `;
+        const span = document.createElement('span');
+        span.textContent = route;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tag-remove-btn';
+        btn.title = 'Удалить маршрут';
+        btn.textContent = '✕';
+        btn.addEventListener('click', () => removePushRoute(idx));
+        item.appendChild(span);
+        item.appendChild(btn);
         container.appendChild(item);
     });
 }
@@ -909,16 +954,16 @@ function openRestartConfirmModal() {
     const diffs = [];
     if (currentServerConfig) {
         if (currentServerConfig.server_host !== proposed.server_host) {
-            diffs.push(`Внешний адрес: ${currentServerConfig.server_host || '—'} ➔ ${proposed.server_host}`);
+            diffs.push(`Внешний адрес: ${currentServerConfig.server_host || 'не задан'} -> ${proposed.server_host}`);
         }
         if (Number(currentServerConfig.port) !== proposed.port) {
-            diffs.push(`Порт: ${currentServerConfig.port} ➔ ${proposed.port}`);
+            diffs.push(`Порт: ${currentServerConfig.port} -> ${proposed.port}`);
         }
         if ((currentServerConfig.proto || 'udp').toLowerCase() !== proposed.proto) {
-            diffs.push(`Протокол: ${currentServerConfig.proto} ➔ ${proposed.proto.toUpperCase()}`);
+            diffs.push(`Протокол: ${currentServerConfig.proto} -> ${proposed.proto.toUpperCase()}`);
         }
         if (currentServerConfig.subnet !== proposed.subnet || currentServerConfig.netmask !== proposed.netmask) {
-            diffs.push(`Подсеть VPN: ${currentServerConfig.subnet}/${currentServerConfig.netmask} ➔ ${proposed.subnet}/${proposed.netmask}`);
+            diffs.push(`Подсеть VPN: ${currentServerConfig.subnet}/${currentServerConfig.netmask} -> ${proposed.subnet}/${proposed.netmask}`);
         }
         if (!!currentServerConfig.redirect_gateway !== proposed.redirect_gateway) {
             diffs.push(`Redirect-Gateway: ${proposed.redirect_gateway ? 'Включено (весь трафик)' : 'Отключено'}`);
@@ -939,7 +984,7 @@ function openRestartConfirmModal() {
             diffs.push(`Wintun dev-node: ${proposed.dev_node_enabled ? 'Включено' : 'Отключено'}`);
         }
         if (proposed.dev_node_enabled && currentServerConfig.dev_node_name !== proposed.dev_node_name) {
-            diffs.push(`Имя адаптера dev-node: ${currentServerConfig.dev_node_name} ➔ ${proposed.dev_node_name}`);
+            diffs.push(`Имя адаптера dev-node: ${currentServerConfig.dev_node_name} -> ${proposed.dev_node_name}`);
         }
     }
 
@@ -948,7 +993,7 @@ function openRestartConfirmModal() {
         if (diffs.length === 0) {
             summaryEl.innerHTML = `<div>• Параметры конфигурации не изменены (будет выполнен профилактический перезапуск службы).</div>`;
         } else {
-            summaryEl.innerHTML = diffs.map(d => `<div>• ${d}</div>`).join('');
+            summaryEl.innerHTML = diffs.map(d => `<div>• ${escapeHtml(d)}</div>`).join('');
         }
     }
 
@@ -982,14 +1027,14 @@ async function executeSaveServerConfig() {
     }
     if (indicator) {
         indicator.className = 'service-status-badge status-loading';
-        indicator.innerText = 'VPN: RESTARTING...';
+        indicator.innerText = 'Перезапуск...';
     }
     if (restartBtn) restartBtn.classList.add('spinning');
 
     try {
         const response = await fetch(`${BASE_PATH}/api/server/config`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(proposed)
         });
 
@@ -1041,46 +1086,51 @@ async function loadUsersTable() {
 
         tbody.innerHTML = '';
         if (!Array.isArray(users) || users.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="padding:24px; color:var(--text-muted);">Пользователи не найдены</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="table-empty-msg">Пользователи не найдены</td></tr>`;
             return;
         }
 
         users.forEach(u => {
             const row = document.createElement('tr');
+            const uname = String(u.username || '');
+            const dname = String(u.display_name || uname);
             
             const sourceBadge = (u.auth_source === 'central' || u.auth_source === 'ldap')
-                ? `<span class="badge-source" title="Единая точка входа (SSO / Active Directory)">SSO / AD</span>`
-                : `<span class="status-badge" style="background:rgba(255,255,255,0.06); color:var(--text-muted); font-size:10px;">Локальный</span>`;
+                ? `<span class="source-tag sso" title="Единая точка входа (SSO / Active Directory)">SSO / AD</span>`
+                : `<span class="source-tag local">Локальный</span>`;
 
             row.innerHTML = `
-                <td style="font-weight:600; padding:12px 18px; font-family:'JetBrains Mono', monospace; font-size:13px;">
-                    ${u.username}
-                </td>
-                <td style="padding:12px 18px; color:var(--text-main); font-size:13px;">
-                    ${u.display_name || u.username}
-                </td>
-                <td style="padding:12px 18px;">
-                    ${sourceBadge}
-                </td>
-                <td style="padding:12px 18px;">
-                    <select class="role-select" onchange="changeUserRole(${u.id}, this.value, '${u.username}')">
-                        <option value="operator" ${u.role === 'operator' ? 'selected' : ''}>Оператор</option>
-                        <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Администратор</option>
-                    </select>
-                </td>
-                <td style="padding:12px 18px; color:var(--text-muted); font-size:12px;">
-                    ${u.last_login || '—'}
-                </td>
-                <td style="padding:12px 18px; color:var(--text-muted); font-size:12px;">
-                    ${u.created_at || '—'}
-                </td>
+                <td class="cell-primary cell-mono-strong" data-label="Пользователь">${escapeHtml(uname)}</td>
+                <td data-label="Имя">${escapeHtml(dname)}</td>
+                <td data-label="Источник">${sourceBadge}</td>
+                <td data-label="Роль"></td>
+                <td class="cell-date" data-label="Последний вход">${escapeHtml(u.last_login || 'Нет данных')}</td>
+                <td class="cell-date" data-label="Создан">${escapeHtml(u.created_at || 'Нет данных')}</td>
             `;
+
+            const roleCell = row.querySelector('td[data-label="Роль"]');
+            const select = document.createElement('select');
+            select.className = 'role-select';
+            select.setAttribute('aria-label', `Роль пользователя ${uname}`);
+            const optOp = document.createElement('option');
+            optOp.value = 'operator';
+            optOp.textContent = 'Оператор';
+            optOp.selected = u.role === 'operator';
+            const optAdm = document.createElement('option');
+            optAdm.value = 'admin';
+            optAdm.textContent = 'Администратор';
+            optAdm.selected = u.role === 'admin';
+            select.appendChild(optOp);
+            select.appendChild(optAdm);
+            select.addEventListener('change', () => changeUserRole(u.id, select.value, uname));
+            roleCell.appendChild(select);
+
             tbody.appendChild(row);
         });
 
     } catch (e) {
         console.error("Ошибка загрузки пользователей:", e);
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="padding:24px; color:var(--danger);">Ошибка связи при загрузке пользователей</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="table-empty-msg danger-strong">Ошибка связи при загрузке пользователей</td></tr>`;
     }
 }
 
@@ -1089,7 +1139,7 @@ async function changeUserRole(userId, newRole, username) {
     try {
         const response = await fetch(`${BASE_PATH}/api/users/update-role/${userId}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({ role: newRole })
         });
 
@@ -1185,12 +1235,12 @@ function checkIpConflict(ipStr, excludeName = null) {
     // Проверка синтаксиса IPv4
     const ipv4Regex = /^(\d{1,3}\.){3}\d{1,3}$/;
     if (!ipv4Regex.test(ipStr)) {
-        return "⚠️ Некорректный формат IPv4-адреса (пример: 10.127.8.50)";
+        return "Некорректный формат IPv4-адреса (пример: 10.127.8.50)";
     }
 
     const parts = ipStr.split('.').map(Number);
     for (const p of parts) {
-        if (p < 0 || p > 255) return "⚠️ Октеты IPv4 должны быть в диапазоне 0–255";
+        if (p < 0 || p > 255) return "Октеты IPv4 должны быть в диапазоне 0–255";
     }
 
     // Проверка на совпадение с активными клиентами
@@ -1203,7 +1253,7 @@ function checkIpConflict(ipStr, excludeName = null) {
     );
 
     if (conflict) {
-        return `⚠️ IP ${ipStr} уже закреплен за активным клиентом «${conflict.name}»`;
+        return `IP ${ipStr} уже закреплен за активным клиентом «${conflict.name}»`;
     }
 
     return null;

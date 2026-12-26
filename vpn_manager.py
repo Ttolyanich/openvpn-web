@@ -1,4 +1,5 @@
 import os
+import re
 import socket
 import subprocess
 import time
@@ -106,6 +107,8 @@ class OpenVPNManager:
         return False
 
     def kill_client(self, client_name):
+        if not isinstance(client_name, str) or not re.match(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$", client_name):
+            return False
         out = self.send_command(f"kill {client_name}")
         if out and ("SUCCESS" in out or "ERROR" not in out):
             return True

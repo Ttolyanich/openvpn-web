@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ node_name }} — Вход</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ node_name }} | Вход</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzNiODJmNiI+PHBhdGggZD0iTTEyIDJMNCA1djZjMCA1LjU1IDMuODQgMTAuNzQgOSAxMiA1LjE2LTEuMjYgOS02LjQ1IDktMTJWNWwtOC0zem0tMiAxMmwtNC00IDEuNDEtMS40MUwxMCAxMS4xTDE3LjU5IDMuNWwxLjQxIDEuNDEtOSA5eiIvPjwvc3ZnPg==" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script>
-        // Немедленно применяем сохраненную тему до отрисовки интерфейса
         const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         if (savedTheme === 'light') {
             document.documentElement.classList.add('light-theme');
@@ -19,10 +18,10 @@
 </head>
 <body class="login-body">
 
-    <div style="position: absolute; top: 24px; right: 24px; display: flex; gap: 8px; align-items: center;">
+    <div class="login-top-controls">
         <div class="palette-picker-dropdown">
-            <button id="palette-toggle-btn" class="btn-icon-toggle" title="Выбрать цветовую тему">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button id="palette-toggle-btn" type="button" class="btn-icon-toggle" title="Выбрать цветовую тему" aria-label="Выбрать цветовую палитру">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
                     <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
                     <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
@@ -30,7 +29,7 @@
                     <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                 </svg>
             </button>
-            <div id="paletteMenu" class="palette-menu hidden">
+            <div id="paletteMenu" class="palette-menu hidden" role="menu" aria-label="Цветовая палитра">
                 <div class="palette-menu-header">Цветовая палитра</div>
                 <div class="palette-options">
                     <button type="button" class="palette-option" data-palette-val="classic">
@@ -60,38 +59,36 @@
                 </div>
             </div>
         </div>
-        <button id="theme-toggle" class="btn-icon-toggle" title="Переключить тему">
-            <!-- Sun Icon (shown in dark theme) -->
-            <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-            <!-- Moon Icon (shown in light theme) -->
-            <svg class="moon-icon hidden" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <button id="theme-toggle" type="button" class="btn-icon-toggle" title="Переключить тему" aria-label="Переключить светлую и тёмную тему">
+            <svg aria-hidden="true" class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <svg aria-hidden="true" class="moon-icon hidden" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
         </button>
     </div>
 
-    <div class="login-wrapper">
+    <main class="login-wrapper">
         <div class="login-card glass">
             <div class="login-header">
-                <div class="logo-box big">V</div>
-                <h2>VPN <span class="accent-text">GATEWAY</span></h2>
+                <div class="logo-box big" aria-hidden="true">V</div>
+                <h1>OpenVPN <span class="accent-text">Hub</span></h1>
                 <p>{% if auth_mode == 'standalone' %}Автономный режим (Standalone){% else %}Вход через Central Auth (SSO){% endif %}</p>
             </div>
-            
+
             <form id="loginForm" onsubmit="handleLogin(event)">
                 <div class="form-group">
                     <label for="username">Имя пользователя</label>
-                    <input type="text" id="username" autocomplete="username" placeholder="Введите имя пользователя" required>
+                    <input type="text" id="username" autocomplete="username" placeholder="Логин или email" required>
                 </div>
                 <div class="form-group">
                     <label for="password">Пароль</label>
                     <input type="password" id="password" autocomplete="current-password" placeholder="Введите пароль" required>
                 </div>
-                
+
                 <button type="submit" id="submitBtn" class="btn-submit wide">Войти</button>
             </form>
-            
-            <div id="errorMessage" class="error-msg text-center" style="display: none; margin-top: 16px;"></div>
+
+            <div id="errorMessage" class="error-msg text-center" role="alert" style="display: none;"></div>
         </div>
-    </div>
+    </main>
 
     <script>
         const BASE_PATH = window.location.pathname.startsWith('/openvpn') ? '/openvpn' : '';
@@ -108,14 +105,15 @@
             submitBtn.disabled = true;
 
             try {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
                 const response = await fetch(`${BASE_PATH}/login`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
                     body: JSON.stringify({ username: user, password: pass })
                 });
-                
+
                 const result = await response.json();
-                
+
                 if (response.ok) {
                     window.location.href = `${BASE_PATH}/`;
                 } else {
@@ -146,7 +144,7 @@
                 document.documentElement.classList.toggle('light-theme');
                 const isLight = document.documentElement.classList.contains('light-theme');
                 localStorage.setItem('theme', isLight ? 'light' : 'dark');
-                
+
                 if (isLight) {
                     sunIcon.classList.add('hidden');
                     moonIcon.classList.remove('hidden');
@@ -156,7 +154,6 @@
                 }
             });
 
-            // Палитра
             const savedPalette = localStorage.getItem('theme_palette') || 'classic';
             document.documentElement.setAttribute('data-palette', savedPalette);
             const paletteBtn = document.getElementById('palette-toggle-btn');

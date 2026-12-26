@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ node_name }} — VPN Web Management Hub</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ node_name }} | OpenVPN Hub</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzNiODJmNiI+PHBhdGggZD0iTTEyIDJMNCA1djZjMCA1LjU1IDMuODQgMTAuNzQgOSAxMiA1LjE2LTEuMjYgOS02LjQ1IDktMTJWNWwtOC0zem0tMiAxMmwtNC00IDEuNDEtMS40MUwxMCAxMS4xTDE3LjU5IDMuNWwxLjQxIDEuNDEtOSA5eiIvPjwvc3ZnPg==" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script>
         const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         if (savedTheme === 'light') {
@@ -21,68 +21,64 @@
 </head>
 <body>
 
-    <!-- Мобильная шторка (бэкдроп) -->
+    <!-- Мобильная подложка -->
     <div id="mobileBackdrop" class="mobile-backdrop" onclick="toggleMobileSidebar(false)"></div>
 
-    <!-- Мобильная верхняя панель (активна только при ширине экрана <= 900px) -->
+    <!-- Мобильная верхняя панель (<= 900px) -->
     <header class="mobile-topbar">
-        <button type="button" class="btn-hamburger" onclick="toggleMobileSidebar(true)" title="Открыть меню">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="btn-hamburger" onclick="toggleMobileSidebar(true)" title="Открыть меню" aria-label="Открыть боковое меню">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="12" x2="21" y2="12"></line>
                 <line x1="3" y1="6" x2="21" y2="6"></line>
                 <line x1="3" y1="18" x2="21" y2="18"></line>
             </svg>
         </button>
         <div class="mobile-brand">
-            <div class="logo-box small">V</div>
-            <span class="brand-title" style="font-size: 15px;">OPENVPN <span class="accent-text">HUB</span></span>
+            <div class="logo-box small" aria-hidden="true">V</div>
+            <span class="brand-title">OpenVPN <span class="accent-text">Hub</span></span>
         </div>
-        <div class="mobile-topbar-actions">
-            <span id="mobileServiceStatusDot" class="status-indicator-dot online" title="Служба OpenVPN"></span>
-        </div>
+        <div class="mobile-topbar-spacer" aria-hidden="true"></div>
     </header>
 
     <div class="app-layout">
-        <!-- Левое боковое меню навигации (Sidebar "шторка") -->
-        <aside class="sidebar" id="sidebarNav">
-            <!-- Брендинг и логотип -->
+        <!-- Левое боковое меню навигации -->
+        <aside class="sidebar" id="sidebarNav" aria-label="Основная навигация">
             <div class="sidebar-brand">
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <div class="logo-box">V</div>
+                <div class="sidebar-brand-group">
+                    <div class="logo-box" aria-hidden="true">V</div>
                     <div class="sidebar-brand-text">
-                        <span class="brand-title">OPENVPN <span class="accent-text">HUB</span></span>
+                        <span class="brand-title">OpenVPN <span class="accent-text">Hub</span></span>
                         <span class="brand-subtitle">{{ node_name }}</span>
                     </div>
                 </div>
-                <!-- Кнопка закрытия сайдбара для мобильных -->
-                <button type="button" class="sidebar-close-btn" onclick="toggleMobileSidebar(false)" title="Закрыть меню">✕</button>
+                <button type="button" class="sidebar-close-btn" onclick="toggleMobileSidebar(false)" title="Закрыть меню" aria-label="Закрыть меню">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
             </div>
 
             <!-- Профиль текущего пользователя -->
-            <div class="sidebar-user-card">
-                <div class="sidebar-user-avatar">👤</div>
-                <div class="sidebar-user-info">
-                    <div class="sidebar-user-name" title="{{ session.get('username') }}">{{ session.get('username') }}</div>
-                    <div class="sidebar-user-badges">
-                        <span class="badge-role badge-role-{{ user_role }}">{{ 'Администратор' if user_role == 'admin' else 'Оператор' }}</span>
-                        {% if auth_mode != 'standalone' %}
-                        <span class="badge-source">SSO</span>
-                        {% endif %}
-                    </div>
+            <div class="sidebar-user-block">
+                <div class="sidebar-user-name" title="{{ session.get('username') }}">{{ session.get('username') }}</div>
+                <div class="sidebar-user-meta">
+                    <span>{{ 'Администратор' if user_role == 'admin' else 'Оператор' }}</span>
+                    {% if auth_mode != 'standalone' %}
+                    <span class="meta-dot" aria-hidden="true">·</span>
+                    <span>SSO</span>
+                    {% endif %}
                 </div>
             </div>
 
             <!-- Меню навигации -->
             <nav class="sidebar-nav">
                 <button type="button" class="sidebar-nav-item active" id="navClientsBtn" onclick="switchNavTab('clients')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                     </svg>
                     <span>Реестр клиентов</span>
                 </button>
 
                 <button type="button" class="sidebar-nav-item" id="navAuditBtn" onclick="switchNavTab('audit')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                         <polyline points="14 2 14 8 20 8"></polyline>
                         <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -96,7 +92,7 @@
                 <div class="sidebar-nav-heading">Администрирование</div>
 
                 <button type="button" class="sidebar-nav-item" id="navServerConfigBtn" onclick="switchNavTab('server-config')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="3"></circle>
                         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                     </svg>
@@ -104,7 +100,7 @@
                 </button>
 
                 <button type="button" class="sidebar-nav-item" id="navUsersBtn" onclick="switchNavTab('users')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                         <circle cx="9" cy="7" r="4"></circle>
                         <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
@@ -117,21 +113,20 @@
 
             <!-- Нижний блок бокового меню -->
             <div class="sidebar-footer">
-                <!-- Статус сервиса и перезапуск -->
-                <div class="sidebar-service-box">
-                    <div class="service-status-row">
-                        <div id="serviceIndicator" class="service-status-badge status-loading">Проверка...</div>
-                        <button id="serviceRestartBtn" onclick="restartService()" class="btn-service-restart" title="Перезапустить службу OpenVPN">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-                        </button>
-                    </div>
+                <div class="service-status-row">
+                    <div id="serviceIndicator" class="service-status-badge status-loading">Проверка...</div>
+                    {% if user_role == 'admin' %}
+                    <button type="button" id="serviceRestartBtn" onclick="restartService()" class="btn-service-restart" title="Перезапустить службу OpenVPN" aria-label="Перезапустить службу OpenVPN">
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    </button>
+                    {% endif %}
                 </div>
 
-                <!-- Быстрые настройки UI -->
+                <!-- Настройки интерфейса -->
                 <div class="sidebar-tools-row">
                     <div class="palette-picker-dropdown">
-                        <button id="palette-toggle-btn" class="btn-icon-toggle" title="Выбрать цветовую тему">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <button id="palette-toggle-btn" type="button" class="btn-icon-toggle" title="Выбрать цветовую тему" aria-label="Выбрать цветовую палитру">
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
                                 <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
                                 <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
@@ -139,7 +134,7 @@
                                 <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                             </svg>
                         </button>
-                        <div id="paletteMenu" class="palette-menu hidden">
+                        <div id="paletteMenu" class="palette-menu hidden" role="menu" aria-label="Цветовая палитра">
                             <div class="palette-menu-header">Цветовая палитра</div>
                             <div class="palette-options">
                                 <button type="button" class="palette-option" data-palette-val="classic">
@@ -170,20 +165,19 @@
                         </div>
                     </div>
 
-                    <button id="theme-toggle" class="btn-icon-toggle" title="Переключить тему">
-                        <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                        <svg class="moon-icon hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    <button id="theme-toggle" type="button" class="btn-icon-toggle" title="Переключить тему" aria-label="Переключить светлую и тёмную тему">
+                        <svg aria-hidden="true" class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                        <svg aria-hidden="true" class="moon-icon hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                     </button>
 
-                    <button id="layout-toggle" class="btn-icon-toggle" title="На всю ширину (100%)">
-                        <svg class="expand-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-                        <svg class="compress-icon hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+                    <button id="layout-toggle" type="button" class="btn-icon-toggle layout-desktop-only" title="На всю ширину (100%)" aria-label="Переключить ширину макета">
+                        <svg aria-hidden="true" class="expand-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                        <svg aria-hidden="true" class="compress-icon hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
                     </button>
                 </div>
 
-                <!-- Кнопка выхода -->
-                <button onclick="handleLogout()" class="sidebar-logout-btn">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                <button type="button" onclick="handleLogout()" class="sidebar-logout-btn">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                     <span>Выйти</span>
                 </button>
             </div>
@@ -194,134 +188,121 @@
 
             <!-- Вкладка 1: Реестр клиентов и управление сертификатами -->
             <div id="tabSectionClients" class="tab-section">
-                
-                <!-- Верхние метрики (KPI Cards) -->
-                <div class="kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
-                    <div class="panel-card" style="padding: 16px 20px;">
-                        <div style="margin-bottom: 8px;">
-                            <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Клиенты онлайн</span>
-                        </div>
-                        <div style="font-size: 20px; font-weight: 800; color: var(--text-main);" id="kpiOnlineClients">
-                            — / —
-                        </div>
-                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="kpiTotalClients">
-                            Всего активных туннелей
+                <div class="workspace-header">
+                    <h1 class="workspace-title">Клиенты OpenVPN</h1>
+                </div>
+
+                <!-- Сводка по серверу -->
+                <section class="kpi-grid" aria-label="Сводка по туннелю">
+                    <div class="panel-card kpi-card">
+                        <div class="kpi-label">Клиенты онлайн</div>
+                        <div class="kpi-value" id="kpiOnlineClients">0 / 0</div>
+                        <div class="kpi-sub" id="kpiTotalClients">Активные подключения</div>
+                    </div>
+
+                    <div class="panel-card kpi-card">
+                        <div class="kpi-label">Пул адресов (CCD)</div>
+                        <div class="kpi-value font-mono" id="kpiSubnet">{{ subnet }}</div>
+                        <div class="kpi-sub">
+                            Свободный IP: <strong class="accent-highlight font-mono" id="kpiNextIp">Расчет...</strong>
                         </div>
                     </div>
 
-                    <div class="panel-card" style="padding: 16px 20px;">
-                        <div style="margin-bottom: 8px;">
-                            <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Пул адресов (CCD)</span>
-                        </div>
-                        <div style="font-size: 16px; font-weight: 700; color: var(--text-main); font-family: 'JetBrains Mono', monospace;" id="kpiSubnet">
-                            {{ subnet }}
-                        </div>
-                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
-                            Свободный IP: <strong style="color: var(--accent);" id="kpiNextIp">Расчет...</strong>
-                        </div>
-                    </div>
-
-                    <div class="panel-card" style="padding: 16px 20px;">
-                        <div style="margin-bottom: 8px;">
-                            <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Изоляция Windows Wintun</span>
-                        </div>
-                        <div style="font-size: 16px; font-weight: 700; color: var(--text-main); font-family: 'JetBrains Mono', monospace;">
+                    <div class="panel-card kpi-card">
+                        <div class="kpi-label">Адаптер Windows Wintun</div>
+                        <div class="kpi-value font-mono">
                             {% if dev_node_enabled %}
                                 {{ dev_node_name }}
                             {% else %}
-                                <span style="color: var(--text-muted); font-style: italic;">Отключена (Default)</span>
+                                <span class="muted-italic">Отключен</span>
                             {% endif %}
                         </div>
-                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                        <div class="kpi-sub">
                             {% if dev_node_enabled %}Общий адаптер сети{% else %}Директива dev-node исключена{% endif %}
                         </div>
                     </div>
 
-                    <div class="panel-card" style="padding: 16px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Режим авторизации</span>
-                            <span style="font-size: 12px; color: var(--text-muted);">{{ node_name }}</span>
-                        </div>
-                        <div style="font-size: 16px; font-weight: 700; color: var(--text-main);">
+                    <div class="panel-card kpi-card">
+                        <div class="kpi-label">Режим авторизации</div>
+                        <div class="kpi-value">
                             {% if auth_mode == 'standalone' %}
-                                Standalone (Local)
+                                Standalone
                             {% else %}
                                 Central Auth (SSO)
                             {% endif %}
                         </div>
-                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
-                            Доступ для пользователей ноды
-                        </div>
+                        <div class="kpi-sub">Нода: {{ node_name }}</div>
                     </div>
-                </div>
+                </section>
 
-                <!-- Панель выпуска нового клиентского сертификата -->
-                <div class="panel-card" style="margin-bottom: 24px;">
-                    <div class="card-header">
+                <!-- Выпуск нового клиентского сертификата -->
+                <section class="panel-card section-gap">
+                    <div class="card-header card-header-split">
                         <div>
-                            <h2 class="header-title uppercase-accent">Выпустить клиентский сертификат</h2>
-                            <p class="header-subtitle font-mono">Генерация ключей Easy-RSA, назначение статического IP и динамическая сборка .ovpn</p>
+                            <h2 class="header-title">Выпустить клиентский сертификат</h2>
+                            <p class="header-subtitle">Генерация ключей Easy-RSA, выделение статического IP и сборка .ovpn</p>
                         </div>
-                        <button type="button" class="btn-text" onclick="toggleAdvancedOptions()" id="advOptionsBtn" style="font-size: 12px; color: var(--accent);">
+                        {% if user_role == 'admin' %}
+                        <button type="button" class="btn-text btn-link-accent" onclick="toggleAdvancedOptions()" id="advOptionsBtn">
                             + Дополнительные параметры сети
                         </button>
+                        {% endif %}
                     </div>
-                    <div class="card-body bg-offset" style="padding: 20px 24px;">
-                        <div style="display: flex; flex-direction: column; gap: 16px;">
-                            <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 16px; align-items: center;">
+                    <div class="card-body bg-offset">
+                        <div class="issue-form-stack">
+                            <div class="issue-form-grid">
                                 <div class="input-wrapper">
-                                    <input type="text" id="clientNameInput" placeholder="Имя клиента (например: client_user)" oninput="this.value = this.value.replace(/\s+/g, '_')">
-                                    <span class="input-label">CN</span>
+                                    <label for="clientNameInput" class="input-label">CN</label>
+                                    <input type="text" id="clientNameInput" placeholder="Имя клиента (client_user)" oninput="this.value = this.value.replace(/\s+/g, '_')">
                                 </div>
-                                
-                                <!-- Переключатель платформы -->
-                                <div class="segmented-control" style="width: 100%; justify-content: center;">
-                                    <button type="button" id="platformWinBtn" onclick="setPlatform('windows')" class="segment-btn active" style="flex: 1; justify-content: center;">
-                                        🪟 Windows
+
+                                <div class="segmented-control" role="group" aria-label="Выбор платформы клиента">
+                                    <button type="button" id="platformWinBtn" onclick="setPlatform('windows')" class="segment-btn active">
+                                        Windows
                                     </button>
-                                    <button type="button" id="platformLinuxBtn" onclick="setPlatform('linux')" class="segment-btn" style="flex: 1; justify-content: center;">
-                                        🐧 Linux / Mac
+                                    <button type="button" id="platformLinuxBtn" onclick="setPlatform('linux')" class="segment-btn">
+                                        Linux / macOS
                                     </button>
                                 </div>
 
-                                <button onclick="createClient()" class="btn-submit" id="createClientBtn" style="min-width: 140px;">
+                                <button type="button" onclick="createClient()" class="btn-submit" id="createClientBtn">
                                     Выпустить .ovpn
                                 </button>
                             </div>
 
                             <!-- Скрытые расширенные параметры -->
-                            <div id="advancedOptionsSection" class="hidden" style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px dashed var(--border-color);">
-                                <div style="max-width: 480px;">
-                                    <label class="form-label">Статический IP-адрес клиента (CCD)</label>
-                                    <input type="text" id="customIpInput" placeholder="По умолчанию: автовыбор свободного IP" style="width: 100%; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-size: 13px; font-family: monospace;">
-                                    <div id="customIpValidationMsg" style="display: none; font-size: 12px; margin-top: 6px; font-weight: 500;"></div>
-                                    <span class="field-hint">Пустое поле = автовыбор свободного IP. Конфигурация генерируется динамически на лету при скачивании.</span>
+                            <div id="advancedOptionsSection" class="advanced-options hidden">
+                                <div class="advanced-field-box">
+                                    <label for="customIpInput" class="form-label">Статический IP-адрес клиента (CCD)</label>
+                                    <input type="text" id="customIpInput" class="font-mono" placeholder="По умолчанию: автовыбор свободного IP">
+                                    <div id="customIpValidationMsg" class="field-validation-msg" role="alert"></div>
+                                    <span class="field-hint">Оставьте пустым для автовыбора свободного адреса. Конфигурация собирается динамически при скачивании.</span>
                                 </div>
                             </div>
                         </div>
-                        <div id="actionMessage" class="status-msg" style="margin-top: 12px;"></div>
+                        <div id="actionMessage" class="status-msg" role="status" aria-live="polite"></div>
                     </div>
-                </div>
+                </section>
 
                 <!-- Реестр клиентов VPN -->
-                <div class="panel-card">
+                <section class="panel-card">
                     <div class="card-header table-actions">
-                        <div style="display: flex; align-items: center; gap: 16px;">
-                            <h2 class="header-title uppercase-muted">Реестр клиентов VPN</h2>
-                            <span id="clientCounterBadge" class="service-status-badge status-active" style="padding: 2px 8px; font-size: 11px;">0 клиентов</span>
+                        <div class="table-title-group">
+                            <h2 class="header-title">Реестр клиентов VPN</h2>
+                            <span id="clientCounterBadge" class="table-count-label">0 активных</span>
                         </div>
 
                         <div class="filter-zone">
                             <label class="checkbox-label">
                                 <input type="checkbox" id="hideRevokedCheck" onchange="filterClients()" checked>
-                                Скрыть отозванные
+                                <span>Скрыть отозванные</span>
                             </label>
                             <div class="search-wrapper">
-                                <input type="text" id="searchInput" oninput="filterClients()" placeholder="Поиск по имени, IP, автору...">
+                                <input type="search" id="searchInput" aria-label="Поиск клиентов" oninput="filterClients()" placeholder="Поиск по имени, IP, автору...">
                             </div>
-                            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted);">
-                                <span>Строк:</span>
-                                <select id="pageSizeSelect" onchange="changePageSize(this.value)" style="background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 13px;">
+                            <div class="page-size-control">
+                                <label for="pageSizeSelect">Строк:</label>
+                                <select id="pageSizeSelect" class="compact-select" onchange="changePageSize(this.value)">
                                     <option value="10">10</option>
                                     <option value="25" selected>25</option>
                                     <option value="50">50</option>
@@ -332,136 +313,142 @@
                         </div>
                     </div>
 
-                    <div class="table-wrapper">
+                    <div class="table-wrapper" tabindex="0" role="region" aria-label="Реестр клиентов OpenVPN">
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th>Имя клиента (Common Name)</th>
-                                    <th>Платформа</th>
-                                    <th>Выделенный IP</th>
-                                    <th>Кем выпущен</th>
-                                    <th>Дата создания</th>
-                                    <th>Статус</th>
-                                    <th class="text-right">Действия</th>
+                                    <th scope="col">Имя клиента (CN)</th>
+                                    <th scope="col">Платформа</th>
+                                    <th scope="col">Выделенный IP</th>
+                                    <th scope="col">Кем выпущен</th>
+                                    <th scope="col">Дата создания</th>
+                                    <th scope="col">Статус</th>
+                                    <th scope="col" class="text-right">Действия</th>
                                 </tr>
                             </thead>
                             <tbody id="clientsTableBody">
-                                <tr><td colspan="7" class="text-center" style="padding:32px; color: var(--text-muted);">Загрузка клиентов...</td></tr>
+                                <tr><td colspan="7" class="table-empty-msg">Загрузка клиентов...</td></tr>
                             </tbody>
                         </table>
                     </div>
 
                     <!-- Пагинация -->
-                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; border-top: 1px solid var(--border-color);">
-                        <div style="font-size: 13px; color: var(--text-muted);" id="paginationInfo">
+                    <div class="pagination-bar">
+                        <div class="pagination-info" id="paginationInfo">
                             Показано 0 из 0 записей
                         </div>
-                        <div style="display: flex; gap: 8px; align-items: center;" id="paginationControls">
-                            <button class="btn-service-restart" style="width: auto; padding: 4px 12px; font-size: 12px;" onclick="prevPage()" id="prevPageBtn">Назад</button>
-                            <span id="currentPageIndicator" style="font-size: 13px; font-weight: 600; padding: 0 8px;">1</span>
-                            <button class="btn-service-restart" style="width: auto; padding: 4px 12px; font-size: 12px;" onclick="nextPage()" id="nextPageBtn">Вперед</button>
+                        <div class="pagination-controls" id="paginationControls">
+                            <button type="button" class="btn-pagination" onclick="prevPage()" id="prevPageBtn">Назад</button>
+                            <span id="currentPageIndicator" class="pagination-current">1</span>
+                            <button type="button" class="btn-pagination" onclick="nextPage()" id="nextPageBtn">Вперед</button>
                         </div>
                     </div>
-                </div>
-
+                </section>
             </div>
 
             <!-- Вкладка 2: Журнал аудита действий -->
             <div id="tabSectionAudit" class="tab-section hidden">
-                <div class="panel-card">
-                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="workspace-header">
+                    <h1 class="workspace-title">Журнал аудита</h1>
+                </div>
+
+                <section class="panel-card">
+                    <div class="card-header card-header-split">
                         <div>
-                            <h2 class="header-title uppercase-muted">Журнал аудита действий (Audit Log)</h2>
-                            <p class="header-subtitle">Хронология действий операторов и администраторов в системе</p>
+                            <h2 class="header-title">Хронология событий</h2>
+                            <p class="header-subtitle">Действия операторов и администраторов на этой ноде</p>
                         </div>
-                        <button type="button" onclick="loadAuditLogs()" class="btn-service-restart" style="width: auto; padding: 6px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;">
-                            ↺ Обновить
+                        <button type="button" onclick="loadAuditLogs()" class="btn-secondary-sm">
+                            Обновить
                         </button>
                     </div>
-                    <div class="table-wrapper">
-                        <table class="data-table font-sm">
+                    <div class="table-wrapper" tabindex="0" role="region" aria-label="Журнал аудита действий">
+                        <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th>Время</th>
-                                    <th>Оператор</th>
-                                    <th>Действие</th>
-                                    <th>Детали</th>
+                                    <th scope="col">Время</th>
+                                    <th scope="col">Оператор</th>
+                                    <th scope="col">Действие</th>
+                                    <th scope="col">Детали</th>
                                 </tr>
                             </thead>
                             <tbody id="auditTableBody">
-                                <tr><td colspan="4" class="text-center" style="padding:16px; color:#888;">Загрузка логов...</td></tr>
+                                <tr><td colspan="4" class="table-empty-msg">Загрузка логов...</td></tr>
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </section>
             </div>
 
             {% if user_role == 'admin' %}
-            <!-- Вкладка 3: Конфигурация OpenVPN сервера (Admin Only) -->
+            <!-- Вкладка 3: Конфигурация OpenVPN сервера -->
             <div id="tabSectionServerConfig" class="tab-section hidden">
-                <div class="panel-card">
-                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="workspace-header">
+                    <h1 class="workspace-title">Конфигурация сервера OpenVPN</h1>
+                </div>
+
+                <section class="panel-card">
+                    <div class="card-header card-header-split">
                         <div>
-                            <h2 class="header-title uppercase-accent">Конфигурация сервера OpenVPN</h2>
-                            <p class="header-subtitle font-mono">Сетевые параметры, туннель, маршрутизация, DNS и параметры адаптеров</p>
+                            <h2 class="header-title">Параметры сети и туннеля</h2>
+                            <p class="header-subtitle">Сетевые адреса, маршрутизация, DNS и настройки адаптеров</p>
                         </div>
-                        <button type="button" onclick="loadServerConfigForm()" class="btn-service-restart" style="width: auto; padding: 6px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;" title="Сбросить к текущим настройкам">
-                            ↺ Сбросить
+                        <button type="button" onclick="loadServerConfigForm()" class="btn-secondary-sm" title="Сбросить к текущим настройкам">
+                            Сбросить
                         </button>
                     </div>
-                    
-                    <div class="card-body" style="display: flex; flex-direction: column; gap: 24px;">
-                        
-                        <!-- 1. Сетевые параметры -->
-                        <div class="config-section">
-                            <h3 class="config-section-title">1. Сетевые параметры сервера</h3>
+
+                    <div class="card-body config-form-body">
+                        <!-- Сетевые параметры -->
+                        <div class="config-group">
+                            <h3 class="config-section-title">Сетевые параметры сервера</h3>
                             <div class="config-grid-3">
                                 <div class="form-group">
-                                    <label>Внешний IP / Домен сервера</label>
+                                    <label for="cfgServerHost">Внешний IP / Домен сервера</label>
                                     <input type="text" id="cfgServerHost" placeholder="например: 185.102.74.23">
                                     <span class="field-hint">Директива <code>remote</code> в клиентских .ovpn</span>
                                 </div>
                                 <div class="form-group">
-                                    <label>Порт OpenVPN</label>
+                                    <label for="cfgServerPort">Порт OpenVPN</label>
                                     <input type="number" id="cfgServerPort" min="1" max="65535" placeholder="1194">
                                     <span class="field-hint">Порт прослушивания (стандарт: 1194)</span>
                                 </div>
                                 <div class="form-group">
-                                    <label>Протокол передачи</label>
+                                    <label for="cfgServerProto">Протокол передачи</label>
                                     <select id="cfgServerProto" class="form-select">
-                                        <option value="udp">UDP (Рекомендуется, быстрый)</option>
+                                        <option value="udp">UDP (Рекомендуется)</option>
                                         <option value="tcp">TCP (Через строгие файрволы)</option>
                                     </select>
                                     <span class="field-hint">Транспортный протокол</span>
                                 </div>
                             </div>
 
-                            <div class="config-grid-2" style="margin-top: 12px;">
+                            <div class="config-grid-2">
                                 <div class="form-group">
-                                    <label>Подсеть VPN туннеля (Сеть)</label>
-                                    <input type="text" id="cfgServerSubnet" placeholder="10.8.0.0">
+                                    <label for="cfgServerSubnet">Подсеть VPN туннеля</label>
+                                    <input type="text" id="cfgServerSubnet" class="font-mono" placeholder="10.8.0.0">
                                     <span class="field-hint">Адрес виртуальной сети клиентов</span>
                                 </div>
                                 <div class="form-group">
-                                    <label>Маска подсети туннеля</label>
-                                    <input type="text" id="cfgServerNetmask" placeholder="255.255.255.0">
+                                    <label for="cfgServerNetmask">Маска подсети туннеля</label>
+                                    <input type="text" id="cfgServerNetmask" class="font-mono" placeholder="255.255.255.0">
                                     <span class="field-hint">Сетевая маска (например: 255.255.255.0)</span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 2. Маршрутизация и DNS -->
-                        <div class="config-section">
-                            <h3 class="config-section-title">2. Маршрутизация и DNS (Push директивы)</h3>
-                            
-                            <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px;">
+                        <!-- Маршрутизация и DNS -->
+                        <div class="config-group">
+                            <h3 class="config-section-title">Маршрутизация и DNS</h3>
+
+                            <div class="toggle-list">
                                 <div class="toggle-control-row">
                                     <div class="toggle-control-label">
                                         <span class="toggle-title">Перенаправлять весь интернет-трафик (Default Gateway)</span>
                                         <span class="toggle-desc">Директива <code>push "redirect-gateway def1 bypass-dhcp"</code>. Клиенты выходят в интернет через шлюз VPN.</span>
                                     </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="cfgRedirectGateway">
+                                        <input type="checkbox" id="cfgRedirectGateway" aria-label="Перенаправлять весь интернет-трафик">
                                         <span class="slider"></span>
                                     </label>
                                 </div>
@@ -472,7 +459,7 @@
                                         <span class="toggle-desc">Директива <code>client-to-client</code>. Разрешает прямой обмен пакетами между клиентами внутри туннеля.</span>
                                     </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="cfgClientToClient">
+                                        <input type="checkbox" id="cfgClientToClient" aria-label="Разрешить client-to-client">
                                         <span class="slider"></span>
                                     </label>
                                 </div>
@@ -480,233 +467,219 @@
                                 <div class="toggle-control-row">
                                     <div class="toggle-control-label">
                                         <span class="toggle-title">Игнорировать маршрут подсети VPN на клиентах (route-nopull)</span>
-                                        <span class="toggle-desc">Директива <code>push "route-nopull"</code>. Клиенты не перехватывают всю подсеть VPN, а направляют трафик только в явно добавленные маршруты.</span>
+                                        <span class="toggle-desc">Директива <code>push "route-nopull"</code>. Клиенты направляют трафик только в явно добавленные маршруты.</span>
                                     </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="cfgRouteNopull">
+                                        <input type="checkbox" id="cfgRouteNopull" aria-label="Включить route-nopull">
                                         <span class="slider"></span>
                                     </label>
                                 </div>
                             </div>
 
-                            <!-- Push Routes -->
                             <div class="form-group">
-                                <label>Маршруты в корпоративные локальные сети (Push Routes)</label>
-                                <div id="pushRoutesList" class="tags-container" style="margin-bottom: 8px;">
-                                    <!-- Теги маршрутов формируются через JS -->
-                                </div>
-                                <div style="display: flex; gap: 10px;">
-                                    <input type="text" id="newRouteInput" placeholder="Подсеть (например: 192.168.10.0/24 или 192.168.102.0 255.255.255.0)" style="max-width: 420px;">
-                                    <button type="button" onclick="addPushRoute()" class="btn-submit" style="padding: 9px 18px; font-size: 13px;">+ Добавить</button>
+                                <label for="newRouteInput">Маршруты в корпоративные локальные сети (Push Routes)</label>
+                                <div id="pushRoutesList" class="tags-container"></div>
+                                <div class="route-add-row">
+                                    <input type="text" id="newRouteInput" class="font-mono" placeholder="Подсеть (например: 192.168.10.0/24)">
+                                    <button type="button" onclick="addPushRoute()" class="btn-secondary-md">+ Добавить</button>
                                 </div>
                                 <span class="field-hint">Клиенты автоматически получат маршруты в указанные сети через туннель</span>
                             </div>
 
-                            <!-- Push DNS -->
-                            <div class="config-grid-2" style="margin-top: 14px;">
+                            <div class="config-grid-2">
                                 <div class="form-group">
-                                    <label>Основной DNS-сервер (Primary DNS)</label>
-                                    <input type="text" id="cfgDns1" placeholder="например: 192.168.10.1 или 1.1.1.1">
+                                    <label for="cfgDns1">Основной DNS-сервер</label>
+                                    <input type="text" id="cfgDns1" class="font-mono" placeholder="например: 192.168.10.1 или 1.1.1.1">
                                 </div>
                                 <div class="form-group">
-                                    <label>Резервный DNS-сервер (Secondary DNS)</label>
-                                    <input type="text" id="cfgDns2" placeholder="например: 8.8.8.8">
+                                    <label for="cfgDns2">Резервный DNS-сервер</label>
+                                    <input type="text" id="cfgDns2" class="font-mono" placeholder="например: 8.8.8.8">
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 3. Windows Wintun и dev-node -->
-                        <div class="config-section">
-                            <h3 class="config-section-title">3. Изоляция Windows Wintun (dev-node)</h3>
-                            
-                            <div style="display: flex; flex-direction: column; gap: 14px;">
+                        <!-- Windows Wintun -->
+                        <div class="config-group">
+                            <h3 class="config-section-title">Изоляция Windows Wintun (dev-node)</h3>
+
+                            <div class="toggle-list">
                                 <div class="toggle-control-row">
                                     <div class="toggle-control-label">
                                         <span class="toggle-title">Использовать изолированный сетевой адаптер Windows (dev-node)</span>
-                                        <span class="toggle-desc">Фиксирует имя виртуального адаптера Wintun, защищая от конфликтов с параллельно установленными VPN.</span>
+                                        <span class="toggle-desc">Фиксирует имя виртуального адаптера Wintun, защищая от конфликтов с другими VPN-клиентами.</span>
                                     </div>
                                     <label class="switch">
-                                        <input type="checkbox" id="cfgDevNodeEnabled" onchange="toggleDevNodeInput(this.checked)">
+                                        <input type="checkbox" id="cfgDevNodeEnabled" onchange="toggleDevNodeInput(this.checked)" aria-label="Использовать изолированный адаптер Windows">
                                         <span class="slider"></span>
                                     </label>
                                 </div>
+                            </div>
 
-                                <div id="devNodeInputWrapper" class="form-group" style="max-width: 480px;">
-                                    <label>Имя адаптера в системе Windows (dev-node)</label>
-                                    <input type="text" id="cfgDevNodeName" placeholder="VPN-ADAPTER" style="font-family: monospace;">
-                                    <span class="field-hint" id="devNodeExplanation">При выключении тумблера директива <code>dev-node</code> исключается из конфигураций клиентов.</span>
-                                </div>
+                            <div id="devNodeInputWrapper" class="form-group advanced-field-box">
+                                <label for="cfgDevNodeName">Имя адаптера в системе Windows (dev-node)</label>
+                                <input type="text" id="cfgDevNodeName" class="font-mono" placeholder="VPN-ADAPTER">
+                                <span class="field-hint" id="devNodeExplanation">При выключении тумблера директива <code>dev-node</code> исключается из конфигураций клиентов.</span>
                             </div>
                         </div>
 
-                        <!-- Кнопка сохранения -->
-                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 18px;">
-                            <div id="serverConfigStatusMsg" class="status-msg" style="margin-top: 0;"></div>
-                            <button type="button" onclick="openRestartConfirmModal()" class="btn-submit" style="min-width: 200px; padding: 12px 24px;">
-                                💾 Применить конфигурацию
+                        <!-- Панель сохранения -->
+                        <div class="config-footer-bar">
+                            <div id="serverConfigStatusMsg" class="status-msg" role="status" aria-live="polite"></div>
+                            <button type="button" onclick="openRestartConfirmModal()" class="btn-submit">
+                                Применить конфигурацию
                             </button>
                         </div>
-
                     </div>
-                </div>
+                </section>
             </div>
 
-            <!-- Вкладка 4: Пользователи и доступ (Admin Only) -->
+            <!-- Вкладка 4: Пользователи и доступ -->
             <div id="tabSectionUsers" class="tab-section hidden">
-                <div class="panel-card">
-                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="workspace-header">
+                    <h1 class="workspace-title">Пользователи и роли доступа</h1>
+                </div>
+
+                <section class="panel-card">
+                    <div class="card-header card-header-split">
                         <div>
-                            <h2 class="header-title uppercase-accent">Управление пользователями и ролями доступа</h2>
-                            <p class="header-subtitle font-mono">Разграничение прав: Администраторы (полный доступ) и Операторы (выпуск сертификатов)</p>
+                            <h2 class="header-title">Права доступа к панели</h2>
+                            <p class="header-subtitle">Администраторы получают полный доступ, операторы управляют сертификатами клиентов</p>
                         </div>
-                        <button type="button" onclick="loadUsersTable()" class="btn-service-restart" style="width: auto; padding: 6px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;">
-                            ↺ Обновить
+                        <button type="button" onclick="loadUsersTable()" class="btn-secondary-sm">
+                            Обновить
                         </button>
                     </div>
-                    
-                    <div class="table-wrapper">
+
+                    <div class="table-wrapper" tabindex="0" role="region" aria-label="Пользователи панели OpenVPN">
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th>Пользователь (Login)</th>
-                                    <th>Отображаемое имя</th>
-                                    <th>Источник авторизации</th>
-                                    <th>Текущая роль</th>
-                                    <th>Последний вход</th>
-                                    <th>Дата создания</th>
+                                    <th scope="col">Пользователь</th>
+                                    <th scope="col">Отображаемое имя</th>
+                                    <th scope="col">Источник</th>
+                                    <th scope="col">Роль</th>
+                                    <th scope="col">Последний вход</th>
+                                    <th scope="col">Дата создания</th>
                                 </tr>
                             </thead>
                             <tbody id="usersTableBody">
-                                <tr><td colspan="6" class="text-center" style="padding: 24px; color: var(--text-muted);">Загрузка пользователей...</td></tr>
+                                <tr><td colspan="6" class="table-empty-msg">Загрузка пользователей...</td></tr>
                             </tbody>
                         </table>
                     </div>
 
-                    <div class="card-body" style="border-top: 1px solid var(--border-color); background: var(--bg-offset); padding: 16px 24px;">
-                        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.6;">
-                            💡 <strong>Примечание по приоритету ролей:</strong><br>
-                            Учетные записи, указанные в переменной <code>ADMIN_USERS</code> (или <code>OPENVPN_ADMIN_USERS</code>) файла <code>.env</code>, всегда автоматически получают роль <strong>Администратора</strong>.<br>
-                            Для остальных вошедших пользователей роль можно менять в выпадающем списке выше (роль сохраняется в локальной базе <code>node.db</code>).
-                        </div>
+                    <div class="card-footnote">
+                        <p>
+                            <strong>Приоритет ролей:</strong> учетные записи из <code>ADMIN_USERS</code> (или <code>OPENVPN_ADMIN_USERS</code>) в файле <code>.env</code> всегда получают роль администратора. Для остальных вошедших пользователей роль меняется в таблице и сохраняется в <code>node.db</code>.
+                        </p>
                     </div>
-                </div>
+                </section>
             </div>
             {% endif %}
 
         </main>
     </div>
 
-    <!-- Интерактивная модальная карточка клиента -->
-    <div id="clientDetailModal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 560px;">
-            <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <span id="detailPlatformIcon" style="font-size: 20px;">🪟</span>
-                    <h3 class="modal-title" id="detailClientName">client_name</h3>
-                </div>
-                <button onclick="closeDetailModal()" class="btn-icon-toggle" style="border: none;">✕</button>
+    <!-- Модальная карточка клиента -->
+    <div id="clientDetailModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="detailClientName">
+        <div class="modal-card modal-wide">
+            <div class="modal-header modal-header-split">
+                <h2 class="modal-title font-mono" id="detailClientName">client_name</h2>
+                <button type="button" onclick="closeDetailModal()" class="btn-icon-toggle btn-close-plain" aria-label="Закрыть окно">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
             </div>
-            <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; padding: 20px 0;">
-                
-                <!-- Блок редактирования параметров клиента -->
-                <div style="background: var(--bg-offset); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;">
-                    <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">
-                        Настройки туннеля и адаптера
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                        <div>
-                            <label class="form-label" style="font-size: 12px;">Платформа</label>
-                            <select id="detailPlatformSelect" style="width: 100%; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-size: 13px;">
-                                <option value="windows">🪟 Windows (Wintun)</option>
-                                <option value="linux">🐧 Linux / macOS</option>
+            <div class="modal-body modal-stack">
+                <div class="modal-section">
+                    <h3 class="modal-section-title">Настройки туннеля и адаптера</h3>
+                    <div class="modal-grid-2">
+                        <div class="form-group compact-field">
+                            <label for="detailPlatformSelect">Платформа</label>
+                            <select id="detailPlatformSelect" class="form-select">
+                                <option value="windows">Windows (Wintun)</option>
+                                <option value="linux">Linux / macOS</option>
                             </select>
                         </div>
-                        <div>
-                            <label class="form-label" style="font-size: 12px;">Интерфейс (dev-node)</label>
-                            <input type="text" id="detailDevNodeInput" placeholder="По умолчанию: {{ dev_node_name }}" style="width: 100%; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-size: 13px; font-family: monospace;">
+                        <div class="form-group compact-field">
+                            <label for="detailDevNodeInput">Интерфейс (dev-node)</label>
+                            <input type="text" id="detailDevNodeInput" class="font-mono" placeholder="По умолчанию: {{ dev_node_name }}">
                         </div>
                     </div>
 
-                    <div>
-                        <label class="form-label" style="font-size: 12px;">Статический IP-адрес (CCD)</label>
-                        <input type="text" id="detailIpInput" placeholder="Dynamic" style="width: 100%; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-size: 13px; font-family: monospace;">
-                        <div id="detailIpValidationMsg" style="display: none; font-size: 12px; margin-top: 6px; font-weight: 500;"></div>
+                    <div class="form-group compact-field">
+                        <label for="detailIpInput">Статический IP-адрес (CCD)</label>
+                        <input type="text" id="detailIpInput" class="font-mono" placeholder="Dynamic" {% if user_role != 'admin' %}disabled title="Изменение статического IP доступно только администратору"{% endif %}>
+                        <div id="detailIpValidationMsg" class="field-validation-msg" role="alert"></div>
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                    <div class="modal-info-box">
-                        <div class="modal-info-label">Кем выпущен</div>
-                        <div class="modal-info-val" id="detailCreatedBy">—</div>
+                <div class="modal-meta-grid">
+                    <div class="modal-meta-item">
+                        <span class="modal-info-label">Кем выпущен</span>
+                        <span class="modal-info-val" id="detailCreatedBy">Нет данных</span>
                     </div>
-                    <div class="modal-info-box">
-                        <div class="modal-info-label">Дата выпуска</div>
-                        <div class="modal-info-val" id="detailCreatedAt">—</div>
+                    <div class="modal-meta-item">
+                        <span class="modal-info-label">Дата выпуска</span>
+                        <span class="modal-info-val tabular-nums" id="detailCreatedAt">Нет данных</span>
+                    </div>
+                    <div class="modal-meta-item modal-meta-full">
+                        <div>
+                            <span class="modal-info-label">Текущая активность</span>
+                            <div class="modal-info-val" id="detailLastSeen">Нет данных</div>
+                        </div>
+                        <div id="detailStatusBadge"></div>
                     </div>
                 </div>
 
-                <div class="modal-info-box" style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <div class="modal-info-label">Текущий статус активности</div>
-                        <div style="font-size: 13px; margin-top: 2px;" id="detailLastSeen">—</div>
-                    </div>
-                    <div id="detailStatusBadge"></div>
-                </div>
-                
-                <div id="detailActionMsg" class="status-msg" style="display: none;"></div>
+                <div id="detailActionMsg" class="status-msg" role="status" aria-live="polite"></div>
             </div>
-            <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
-                <button onclick="saveAndRebuildClient()" id="detailSaveBtn" class="btn-submit" style="padding: 8px 16px;">
-                    💾 Сохранить изменения
+            <div class="modal-footer modal-footer-split">
+                <button type="button" onclick="saveAndRebuildClient()" id="detailSaveBtn" class="btn-submit">
+                    Сохранить изменения
                 </button>
-                <div style="display: flex; gap: 8px;">
-                    <button onclick="closeDetailModal()" class="btn-text">Закрыть</button>
-                    <a id="detailDownloadBtn" href="#" class="btn-action-download" style="padding: 8px 18px; text-decoration: none; border-radius: 8px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center;">Скачать .ovpn</a>
+                <div class="modal-footer-actions">
+                    <button type="button" onclick="closeDetailModal()" class="btn-text">Закрыть</button>
+                    <a id="detailDownloadBtn" href="#" class="btn-secondary-md">Скачать .ovpn</a>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Модальное окно отзыва сертификата -->
-    <div id="confirmModal" class="modal-overlay hidden">
+    <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="revokeModalTitle">
         <div class="modal-card">
             <div class="modal-header">
-                <div class="modal-alert-icon">!</div>
-                <h3 class="modal-title">Отозвать сертификат?</h3>
+                <h2 class="modal-title" id="revokeModalTitle">Отозвать сертификат?</h2>
             </div>
             <div class="modal-body">
-                <p>Вы собираетесь отозвать SSL-сертификат для: <span id="modalClientName" class="highlight-box"></span>. Доступ к сети VPN будет мгновенно заблокирован.</p>
+                <p>Вы собираетесь отозвать SSL-сертификат для <span id="modalClientName" class="highlight-box"></span>. Доступ к сети VPN будет немедленно заблокирован.</p>
             </div>
             <div class="modal-footer">
-                <button onclick="closeModal()" class="btn-text">Отмена</button>
-                <button id="modalConfirmBtn" class="btn-danger">Отозвать</button>
+                <button type="button" onclick="closeModal()" class="btn-text">Отмена</button>
+                <button type="button" id="modalConfirmBtn" class="btn-danger">Отозвать</button>
             </div>
         </div>
     </div>
 
-    <!-- Модальное окно подтверждения перезапуска сервера при изменении конфигурации -->
-    <div id="serverRestartConfirmModal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 520px;">
+    <!-- Модальное окно подтверждения перезапуска сервера -->
+    <div id="serverRestartConfirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="restartModalTitle">
+        <div class="modal-card modal-wide">
             <div class="modal-header">
-                <div class="modal-alert-icon" style="background-color: rgba(239, 68, 68, 0.15); color: var(--danger);">⚠️</div>
-                <h3 class="modal-title">Применение настроек сервера</h3>
+                <h2 class="modal-title" id="restartModalTitle">Применение настроек сервера</h2>
             </div>
-            <div class="modal-body" style="font-size: 13px; line-height: 1.6;">
-                <p style="margin-bottom: 12px; color: var(--text-main);">
-                    Для применения параметров служба OpenVPN будет немедленно перезапущена.
-                </p>
-                <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; color: var(--text-main);">
-                    <strong>Внимание:</strong> Текущие сессии клиентов (<span id="restartOnlineCount" style="color: var(--danger); font-weight: 700;">0</span> онлайн) будут кратковременно прерваны.
+            <div class="modal-body modal-stack">
+                <p>Для применения параметров служба OpenVPN будет немедленно перезапущена.</p>
+                <div class="modal-warning-banner">
+                    <strong>Внимание:</strong> текущие сессии клиентов (<span id="restartOnlineCount" class="danger-strong">0</span> онлайн) будут кратковременно прерваны.
                 </div>
-                <div style="font-weight: 600; margin-bottom: 6px; color: var(--text-muted); font-size: 12px;">Сводка применяемых изменений:</div>
-                <div id="restartChangesSummary" style="background: var(--bg-offset); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px; max-height: 180px; overflow-y: auto; font-family: monospace; font-size: 12px; color: var(--text-main);">
-                    <!-- Список изменений -->
+                <div>
+                    <div class="modal-info-label">Сводка применяемых изменений</div>
+                    <div id="restartChangesSummary" class="diff-summary-box"></div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button onclick="closeRestartModal()" class="btn-text">Отмена</button>
-                <button onclick="executeSaveServerConfig()" class="btn-danger" id="btnConfirmRestartServer">
+                <button type="button" onclick="closeRestartModal()" class="btn-text">Отмена</button>
+                <button type="button" onclick="executeSaveServerConfig()" class="btn-danger" id="btnConfirmRestartServer">
                     Применить и перезапустить
                 </button>
             </div>
@@ -714,9 +687,9 @@
     </div>
 
     <script>
-        window.DEV_NODE_NAME = "{{ dev_node_name }}";
+        window.DEV_NODE_NAME = {{ dev_node_name | tojson }};
         window.DEV_NODE_ENABLED = {{ 'true' if dev_node_enabled else 'false' }};
-        window.USER_ROLE = "{{ user_role }}";
+        window.USER_ROLE = {{ user_role | tojson }};
     </script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
