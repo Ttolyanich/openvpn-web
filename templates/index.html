@@ -58,7 +58,7 @@
 
             <!-- Профиль текущего пользователя -->
             <div class="sidebar-user-block">
-                <div class="sidebar-user-name" title="{{ session.get('username') }}">{{ session.get('username') }}</div>
+                <div class="sidebar-user-name" title="{{ session.get('username') }}">{{ session.get('display_name') or session.get('username') }}</div>
                 <div class="sidebar-user-meta">
                     <span>{{ 'Администратор' if user_role == 'admin' else 'Оператор' }}</span>
                     {% if auth_mode != 'standalone' %}
