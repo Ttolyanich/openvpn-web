@@ -730,24 +730,31 @@ button, input, select, textarea {
 .main-content {
     margin-left: 264px;
     flex: 1;
-    padding: 24px 28px 40px;
+    padding: 24px 32px 40px;
     width: calc(100% - 264px);
-    max-width: 1440px;
     min-height: 100vh;
     min-height: 100dvh;
-    transition: max-width var(--dur-base) var(--ease-out), padding var(--dur-base) var(--ease-out);
-}
-
-body.layout-fullwidth .main-content,
-html.layout-fullwidth body .main-content {
-    max-width: 100%;
-    padding: 24px 36px 40px;
+    transition: padding var(--dur-base) var(--ease-out);
 }
 
 .tab-section {
     display: flex;
     flex-direction: column;
     gap: 20px;
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    transition: max-width var(--dur-base) var(--ease-out);
+}
+
+body.layout-fullwidth .tab-section,
+html.layout-fullwidth body .tab-section {
+    max-width: 100%;
+}
+
+body.layout-fullwidth .main-content,
+html.layout-fullwidth body .main-content {
+    padding: 24px 36px 40px;
 }
 
 .workspace-header {

@@ -14,7 +14,7 @@
         }
         const savedPalette = localStorage.getItem('theme_palette') || 'classic';
         document.documentElement.setAttribute('data-palette', savedPalette);
-        if (localStorage.getItem('layout_width') === 'full') {
+        if (localStorage.getItem('layout_width') !== 'compact') {
             document.documentElement.classList.add('layout-fullwidth');
         }
     </script>

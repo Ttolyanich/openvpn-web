@@ -1317,7 +1317,7 @@ function initLayoutToggle() {
         }
     }
 
-    const isFullInitial = localStorage.getItem('layout_width') === 'full';
+    const isFullInitial = localStorage.getItem('layout_width') !== 'compact';
     if (isFullInitial) {
         document.body.classList.add('layout-fullwidth');
         document.documentElement.classList.add('layout-fullwidth');
